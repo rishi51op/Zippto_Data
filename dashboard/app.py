@@ -29,20 +29,49 @@ def load_data() -> pd.DataFrame:
     sql_00 = sql_dir / "00_clean_and_build_views.sql"
     sql_01 = sql_dir / "01_dimensions_and_margin.sql"
     data_dir = REPO_ROOT / "data" / "raw"
+    required_data_files = [
+        "orders.csv", "customers.csv", "stores.csv", "riders.csv",
+        "experiment_assignment.csv", "cost_rider_by_hour.csv", "cost_sheet.json",
+    ]
 
-    missing = [p for p in (sql_00, sql_01, data_dir) if not p.exists()]
-    if missing:
+    problems = []
+    for p in (sql_00, sql_01, data_dir):
+        if not p.exists():
+            problems.append(f"missing: `{p.relative_to(REPO_ROOT)}`")
+    if data_dir.exists():
+        for fname in required_data_files:
+            fpath = data_dir / fname
+            if not fpath.exists():
+                problems.append(f"missing: `data/raw/{fname}`")
+            elif fpath.stat().st_size < 1024:
+                # orders.csv should be ~36MB; a file under 1KB here almost
+                # always means a web-UI upload was silently truncated/rejected
+                # (GitHub's browser uploader caps at 25MB/file -- orders.csv
+                # needs `git push` from the command line instead).
+                problems.append(
+                    f"suspiciously small: `data/raw/{fname}` is only "
+                    f"{fpath.stat().st_size} bytes"
+                )
+
+    if problems:
+        sizes = []
+        if data_dir.exists():
+            for fname in required_data_files:
+                fpath = data_dir / fname
+                if fpath.exists():
+                    sizes.append(f"- data/raw/{fname}: {fpath.stat().st_size:,} bytes")
         st.error(
-            "Dashboard can't find required files/folders next to `dashboard/` "
-            "at the repo root:\n\n"
-            + "\n".join(f"- missing: `{p.relative_to(REPO_ROOT)}`" for p in missing)
+            "Dashboard can't load one or more required files:\n\n"
+            + "\n".join(f"- {p}" for p in problems)
             + f"\n\n`REPO_ROOT` resolved to: `{REPO_ROOT}`\n\n"
-              f"Actual contents of `REPO_ROOT`:\n"
-            + "\n".join(f"- {p.name}{'/' if p.is_dir() else ''}" for p in sorted(REPO_ROOT.iterdir()))
-            + "\n\n`sql/` and `data/` need to sit directly next to `dashboard/` "
-              "at the repo root — check github.com for your repo's actual layout "
-              "(a common cause is only the `dashboard` folder having been pushed/"
-              "uploaded, or everything landing one directory level too deep)."
+            + ("Actual file sizes found:\n" + "\n".join(sizes) + "\n\n" if sizes else "")
+            + "Most likely cause: `orders.csv` is ~36MB, and GitHub's web "
+              "\"Upload files\" button caps uploads at 25MB/file. If this repo "
+              "was pushed through the browser instead of `git push` from the "
+              "command line, orders.csv may have failed to upload. Push it "
+              "via git CLI instead:\n\n"
+              "```\ngit add data/raw/orders.csv\n"
+              "git commit -m \"Add orders.csv\"\ngit push\n```"
         )
         st.stop()
 
