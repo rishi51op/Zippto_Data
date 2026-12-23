@@ -24,9 +24,31 @@ st.set_page_config(page_title="Zippto Night Owl", layout="wide", page_icon="🌙
 @st.cache_data(show_spinner="Loading and cleaning 340K raw order rows...")
 def load_data() -> pd.DataFrame:
     os.chdir(REPO_ROOT)
+
+    sql_dir = REPO_ROOT / "sql"
+    sql_00 = sql_dir / "00_clean_and_build_views.sql"
+    sql_01 = sql_dir / "01_dimensions_and_margin.sql"
+    data_dir = REPO_ROOT / "data" / "raw"
+
+    missing = [p for p in (sql_00, sql_01, data_dir) if not p.exists()]
+    if missing:
+        st.error(
+            "Dashboard can't find required files/folders next to `dashboard/` "
+            "at the repo root:\n\n"
+            + "\n".join(f"- missing: `{p.relative_to(REPO_ROOT)}`" for p in missing)
+            + f"\n\n`REPO_ROOT` resolved to: `{REPO_ROOT}`\n\n"
+              f"Actual contents of `REPO_ROOT`:\n"
+            + "\n".join(f"- {p.name}{'/' if p.is_dir() else ''}" for p in sorted(REPO_ROOT.iterdir()))
+            + "\n\n`sql/` and `data/` need to sit directly next to `dashboard/` "
+              "at the repo root — check github.com for your repo's actual layout "
+              "(a common cause is only the `dashboard` folder having been pushed/"
+              "uploaded, or everything landing one directory level too deep)."
+        )
+        st.stop()
+
     con = duckdb.connect()
-    con.execute(open("sql/00_clean_and_build_views.sql").read())
-    con.execute(open("sql/01_dimensions_and_margin.sql").read())
+    con.execute(sql_00.read_text())
+    con.execute(sql_01.read_text())
     df = con.execute("""
         SELECT oe.*, e.experiment_group
         FROM order_economics_all oe
