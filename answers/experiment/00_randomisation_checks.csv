@@ -1,0 +1,5 @@
+check,stat,p_value
+SRM (group sizes vs 50/50),0.9146666666666666,0.33887923920748797
+City x group balance (chi-square),2.4061572696258606,0.4924894781041237
+Pre-period order count balance (t-test),0.2202599769206139,0.825669759111084
+Pre-period GMV balance (t-test),0.6223924592208564,0.533687216678401

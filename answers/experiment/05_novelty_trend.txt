@@ -1,0 +1,5 @@
+slope_pp_per_week=-4.2579
+intercept=68.2705
+r=-0.9025
+p_value=0.0022
+Interpretation: statistically significant trend in the weekly lift -- see sign of slope for direction (decay vs growth).

@@ -1,0 +1,5 @@
+metric,control,control_ci95,free_delivery,free_delivery_ci95,abs_lift,pct_lift,p_value
+Conversion (% assigned users with >=1 night order),21.175,"[20.626, 21.734]",21.528,"[20.979, 22.088]",0.353,1.67,0.3772794577213896
+Frequency (night orders per assigned user),0.6501,"[0.6304, 0.6699]",0.7467,"[0.7246, 0.7688]",0.0966,14.85,1.6609750493178342e-10
+AOV of night orders placed (GMV),474.54,"[470.76, 478.33]",475.54,"[472.00, 479.08]",0.99,0.21,0.7071809123366546
+Contribution margin per night order (INR),-8.29,"[-9.20, -7.39]",-32.93,"[-33.78, -32.08]",-24.64,297.05,0.0

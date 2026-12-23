@@ -1,0 +1,5 @@
+raw_rows_total=340249
+after_removing_test_orders=339332 (removed 917)
+after_dedup=335647 (removed 3685)
+final_status_breakdown=[('CANCELLED', 8661), ('DELIVERED', 316981), ('REFUNDED', 10005)]
+delivered_orders_cleaned=316981

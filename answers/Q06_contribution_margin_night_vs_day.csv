@@ -1,0 +1,3 @@
+segment,orders,avg_contribution_margin_per_order,total_contribution_margin,verdict
+day,144383,97.17,14030313.76,margin-positive
+night,29343,-21.52,-631513.43,margin-negative
