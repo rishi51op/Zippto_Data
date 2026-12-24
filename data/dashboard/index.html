@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Zippto Night Owl decision room: cleaned orders, unit economics, the free-delivery experiment and the 12 required answers.">
+  <title>Zippto Night Owl · Decision Room</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23102a43'/%3E%3Ctext x='32' y='46' font-family='Georgia' font-size='42' font-weight='700' text-anchor='middle' fill='%23e79a1a'%3EZ%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Zippto Night Owl home">
+      <span class="brand-mark" aria-hidden="true">Z</span>
+      <span class="brand-text"><strong>Zippto</strong><small>Night Owl · Decision Room</small></span>
+    </a>
+    <nav class="top-links" aria-label="Deliverables">
+      <a href="../report/Zippto_Night_Owl_Report.pdf">Report</a>
+      <a href="../report/Zippto_CFO_Memo_1page.pdf">CFO memo</a>
+      <a href="https://github.com/rishihos/zippto-night-owl" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+  </header>
+
+  <div id="boot" class="boot" role="status" aria-live="polite">
+    <div class="boot-mark">Z</div>
+    <p class="boot-title">Opening the decision room</p>
+    <p id="boot-status" class="boot-status">Loading 316,981 cleaned delivered orders…</p>
+    <div class="boot-track"><span id="boot-bar"></span></div>
+    <p class="boot-note">11 MB compressed · all calculations run in your browser · no data leaves this page</p>
+  </div>
+
+  <div id="boot-error" class="boot-error" hidden>
+    <h1>Could not load the dashboard data</h1>
+    <p id="boot-error-text"></p>
+    <p>If you opened this file directly from disk, run a local server from the repository root: <code>python -m http.server 8765</code> and open <code>http://localhost:8765/dashboard/</code>.</p>
+  </div>
+
+  <main id="app" hidden>
+    <section class="hero">
+      <div class="hero-copy">
+        
+        <h1>The midnight window is a <em>margin problem.</em></h1>
+        <p class="hero-lede">Night delivery is fast and increasingly frequent, but it does not pay for its own store-night. Blanket free delivery buys frequency, not profit.</p>
+      </div>
+      <aside class="decision-card" aria-label="Recommendation">
+        <span class="decision-label">Recommendation</span>
+        <strong>Do not scale blanket night free delivery.</strong>
+        <p>Frequency rises <b>+14.9%</b>, yet variable contribution falls <b>−₹12.73</b> per assigned user. The lift fades to zero by week 16.</p>
+        <a href="#experiment" data-jump="experiment">Read the experiment →</a>
+      </aside>
+    </section>
+
+    <nav class="tabs" aria-label="Analysis sections">
+      <button type="button" class="tab-btn active" data-tab="overview" aria-selected="true">Overview</button>
+      <button type="button" class="tab-btn" data-tab="experiment" aria-selected="false">Experiment</button>
+      <button type="button" class="tab-btn" data-tab="answers" aria-selected="false">12 answers</button>
+      <button type="button" class="tab-btn" data-tab="method" aria-selected="false">Method &amp; quality</button>
+    </nav>
+
+    <section id="tab-overview" class="tab-panel" aria-labelledby="overview-heading">
+      <h2 id="overview-heading" class="sr-only">Overview dashboard</h2>
+      <div class="filter-bar" role="group" aria-label="Dashboard filters">
+        <label class="filter-field">
+          <span>City</span>
+          <select id="filter-city"><option value="all">All cities</option></select>
+        </label>
+        <label class="filter-field">
+          <span>Hour band <small>IST</small></span>
+          <select id="filter-band">
+            <option value="all">Day + night</option>
+            <option value="night">Night · 00:00–04:00</option>
+            <option value="day">Day · 04:00–24:00</option>
+          </select>
+        </label>
+        <label class="filter-field">
+          <span>Week</span>
+          <select id="filter-week"><option value="all">All 16 weeks</option></select>
+        </label>
+        <label class="filter-field">
+          <span>Experiment group</span>
+          <select id="filter-group">
+            <option value="all">All customers</option>
+            <option value="free_delivery">Free delivery</option>
+            <option value="control">Control</option>
+            <option value="unassigned">Unassigned · pre-launch</option>
+          </select>
+        </label>
+        <button type="button" id="reset-filters" class="btn btn-ghost">Reset</button>
+      </div>
+
+      <div class="filter-summary">
+        <span id="slice-label">All cleaned delivered orders</span>
+        <span class="dot">·</span>
+        <span id="slice-count">—</span>
+        <span class="drill-hint">Drill down: click a week bar or a city bar, or open any order row.</span>
+      </div>
+
+      <div class="kpi-grid" aria-live="polite">
+        <article class="kpi">
+          <p class="kpi-label">Delivered orders</p>
+          <p class="kpi-value" id="kpi-orders">—</p>
+          <p class="kpi-foot" id="kpi-orders-foot">—</p>
+        </article>
+        <article class="kpi">
+          <p class="kpi-label">GMV <small>before refunds</small></p>
+          <p class="kpi-value" id="kpi-gmv">—</p>
+          <p class="kpi-foot" id="kpi-gmv-foot">—</p>
+        </article>
+        <article class="kpi">
+          <p class="kpi-label">AOV <small>GMV / order</small></p>
+          <p class="kpi-value" id="kpi-aov">—</p>
+          <p class="kpi-foot" id="kpi-aov-foot">—</p>
+        </article>
+        <article class="kpi kpi-margin">
+          <p class="kpi-label">Contribution margin <small>/ order</small></p>
+          <p class="kpi-value" id="kpi-cm">—</p>
+          <p class="kpi-foot" id="kpi-cm-foot">—</p>
+        </article>
+        <article class="kpi">
+          <p class="kpi-label">Repeat rate <small>≥ 2 orders</small></p>
+          <p class="kpi-value" id="kpi-repeat">—</p>
+          <p class="kpi-foot" id="kpi-repeat-foot">—</p>
+        </article>
+        <article class="kpi">
+          <p class="kpi-label">On-time</p>
+          <p class="kpi-value" id="kpi-ontime">—</p>
+          <p class="kpi-foot" id="kpi-ontime-foot">—</p>
+        </article>
+      </div>
+
+      <div class="grid-2">
+        <article class="card chart-card">
+          <div class="card-head">
+            <div><p class="card-kicker">Demand vs unit economics</p><h3>Weekly pace &amp; margin per order</h3></div>
+            <div class="legend"><span><i class="swatch swatch-orders"></i>Orders</span><span><i class="swatch swatch-margin"></i>CM / order</span></div>
+          </div>
+          <div id="chart-weekly" class="chart"></div>
+          <p class="card-note">Bars: delivered orders. Line: fully-loaded contribution margin per order. Click a week to filter the whole page.</p>
+        </article>
+        <article class="card chart-card">
+          <div class="card-head">
+            <div><p class="card-kicker">Where the money goes</p><h3>Contribution margin by city &amp; band</h3></div>
+            <div class="legend"><span><i class="swatch swatch-day"></i>Day</span><span><i class="swatch swatch-night"></i>Night</span></div>
+          </div>
+          <div id="chart-city" class="chart"></div>
+          <p class="card-note">₹ per order after refunds, rider, packaging and allocated night-store fixed cost. Click a city to drill down.</p>
+        </article>
+      </div>
+
+      <div class="grid-2 grid-lower">
+        <article class="card">
+          <div class="card-head"><div><p class="card-kicker">Selected slice</p><h3>Per-order contribution bridge</h3></div></div>
+          <div id="bridge" class="bridge"></div>
+        </article>
+        <article class="card">
+          <div class="card-head"><div><p class="card-kicker">Free-delivery experiment · since launch</p><h3>More orders, less contribution</h3></div><button class="link-btn" data-jump="experiment">Full readout →</button></div>
+          <div id="exp-snapshot" class="exp-snapshot"></div>
+        </article>
+      </div>
+
+      <article class="card order-card" id="orders">
+        <div class="order-head">
+          <div>
+            <p class="card-kicker">Drill-down</p>
+            <h3>Order explorer <span id="order-count-badge" class="count-badge">—</span></h3>
+          </div>
+          <div class="order-tools">
+            <label class="search-box"><span class="sr-only">Search order or customer</span><input id="order-search" type="search" placeholder="Search order, customer, store or rider ID" autocomplete="off"></label>
+            <button type="button" id="export-csv" class="btn btn-ghost">Export filtered CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="orders-table">
+            <thead>
+              <tr>
+                <th><button type="button" class="sort-btn" data-sort="order_id">Order</button></th>
+                <th><button type="button" class="sort-btn" data-sort="ts_ist">Timestamp (IST)</button></th>
+                <th><button type="button" class="sort-btn" data-sort="city">City</button></th>
+                <th><button type="button" class="sort-btn" data-sort="week">Week</button></th>
+                <th>Band</th>
+                <th><button type="button" class="sort-btn" data-sort="experiment_group">Group</button></th>
+                <th class="num"><button type="button" class="sort-btn" data-sort="gmv">GMV</button></th>
+                <th class="num"><button type="button" class="sort-btn" data-sort="contribution_margin">CM</button></th>
+                <th>On-time</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="orders-body"></tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <span id="page-info" aria-live="polite">—</span>
+          <div>
+            <button type="button" id="prev-page" class="btn btn-ghost">← Previous</button>
+            <button type="button" id="next-page" class="btn btn-ghost">Next →</button>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section id="tab-experiment" class="tab-panel" aria-labelledby="experiment-heading" hidden>
+      <div class="section-intro">
+        <p class="eyebrow">M4 · Experiment readout</p>
+        <h2 id="experiment-heading">Free delivery buys frequency. It does not buy profitable growth.</h2>
+        <p>Customer-level ITT readout of the night free-delivery offer, 28 Sep–22 Nov 2026 (weeks 9–16), 42,000 assigned customers. Customer-bootstrap confidence intervals; seed 20261223.</p>
+      </div>
+      <div id="experiment-content"></div>
+    </section>
+
+    <section id="tab-answers" class="tab-panel" aria-labelledby="answers-heading" hidden>
+      <div class="section-intro">
+        <p class="eyebrow">M3 · Answer table</p>
+        <h2 id="answers-heading">The 12 business questions, with the SQL that produced each answer.</h2>
+        <p>Cleaned delivered orders only; refunds attributed to the original order; timestamps in IST. Expand any answer to inspect the exact query.</p>
+      </div>
+      <div id="answers-list" class="answers-list"></div>
+    </section>
+
+    <section id="tab-method" class="tab-panel" aria-labelledby="method-heading" hidden>
+      <div class="section-intro">
+        <p class="eyebrow">M1, M2, M7 · Method &amp; judgement</p>
+        <h2 id="method-heading">Definitions, data-quality trail and the AI audit.</h2>
+        <p>Everything is reproducible from the raw extract with <code>python src/pipeline.py</code> then <code>python src/analysis.py</code>.</p>
+      </div>
+      <div id="method-content"></div>
+    </section>
+
+    <footer class="page-footer">
+      <p><strong>Zippto Night Owl</strong> · analysis window 3 Aug–22 Nov 2026 · amounts in INR.</p>
+      <p>Cleaned delivered rows: 316,981 · 12 executable queries · 5,000-replicate customer bootstrap · static, self-contained dashboard.</p>
+    </footer>
+  </main>
+
+  <div id="drawer-overlay" class="drawer-overlay" hidden></div>
+  <aside id="order-drawer" class="drawer" aria-hidden="true" aria-labelledby="drawer-title">
+    <button type="button" id="close-drawer" class="drawer-close" aria-label="Close order details">×</button>
+    <p class="eyebrow">Order drill-down</p>
+    <h2 id="drawer-title">Order</h2>
+    <div id="drawer-tags" class="tag-row"></div>
+    <div id="drawer-content"></div>
+  </aside>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
